@@ -5,21 +5,25 @@ export const PROMPTS = [
     id: 'hr-policies',
     text: "Find our company's HR policies.",
     icon: 'file',
+    agent: 'internal',
   },
   {
     id: 'client-email',
     text: 'Search emails related to a client.',
     icon: 'mail',
+    agent: 'internal',
   },
   {
     id: 'hr-trends',
     text: 'Find the latest HR trends in the IT industry.',
     icon: 'globe',
+    agent: 'external',
   },
   {
     id: 'compare',
     text: 'Compare our internal policies with industry standards.',
     icon: 'compare',
+    agent: 'external',
   },
 ]
 

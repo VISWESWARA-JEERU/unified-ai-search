@@ -69,7 +69,7 @@ export default function Dashboard() {
 
           <section className="rounded-[14px] border border-slate-200 bg-white p-4 lg:col-span-2">
             <h3 className="text-sm font-semibold text-slate-900">Search activity</h3>
-            <p className="mt-1 text-xs text-slate-400">Sample counts for this week</p>
+            <p className="mt-1 text-xs text-slate-400">Demo-only sample counts</p>
             <div className="mt-4 space-y-3">
               {ACTIVITY.map((item) => (
                 <div key={item.label} className="flex items-center gap-3">

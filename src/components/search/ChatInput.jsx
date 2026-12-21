@@ -9,6 +9,7 @@ export default function ChatInput({
   placeholder,
   disabled = false,
   compact = false,
+  agentLabel = 'Select agent',
 }) {
   const inputId = useId()
   const areaRef = useRef(null)
@@ -85,7 +86,7 @@ export default function ChatInput({
         </div>
         <span className="inline-flex items-center gap-1.5 rounded-full bg-blue-50 px-2 py-1 text-[11px] font-medium text-blue-700">
           <Sparkles className="h-3 w-3" />
-          Auto
+          {agentLabel}
         </span>
         <button
           type="submit"

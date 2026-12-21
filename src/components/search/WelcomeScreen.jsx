@@ -1,5 +1,6 @@
 import { FileText, GitCompare, Globe, Mail, Sparkles } from 'lucide-react'
 import ChatInput from './ChatInput'
+import AgentSelector from './AgentSelector'
 
 const ICONS = {
   file: FileText,
@@ -8,7 +9,25 @@ const ICONS = {
   compare: GitCompare,
 }
 
-export default function WelcomeScreen({ prompts, value, onChange, onSubmit, onPrompt }) {
+export default function WelcomeScreen({
+  prompts,
+  value,
+  onChange,
+  onSubmit,
+  onPrompt,
+  selectedAgent,
+  onSelectAgent,
+}) {
+  const visiblePrompts = selectedAgent
+    ? prompts.filter((prompt) => prompt.agent === selectedAgent)
+    : prompts
+  const placeholder =
+    selectedAgent === 'internal'
+      ? 'Ask about company data, clients, emails, documents...'
+      : selectedAgent === 'external'
+        ? 'Ask about industry trends, public information, research...'
+        : 'Choose an agent, then enter your search...'
+
   return (
     <div className="flex h-full justify-center overflow-y-auto px-4 py-8 sm:px-6">
       <div className="flex w-full max-w-[760px] flex-col justify-center">
@@ -24,15 +43,25 @@ export default function WelcomeScreen({ prompts, value, onChange, onSubmit, onPr
           </p>
         </div>
 
-        <ChatInput
-          value={value}
-          onChange={onChange}
-          onSubmit={onSubmit}
-          placeholder="Ask anything about your company or the outside world..."
-        />
+        <div className="space-y-4">
+          <AgentSelector selectedAgent={selectedAgent} onSelect={onSelectAgent} />
+          {selectedAgent && (
+            <p className="text-xs font-medium text-slate-500">
+              Searching with <span className="text-slate-800">{selectedAgent === 'internal' ? 'Internal Agent' : 'External Agent'}</span>
+            </p>
+          )}
+          <ChatInput
+            value={value}
+            onChange={onChange}
+            onSubmit={onSubmit}
+            placeholder={placeholder}
+            disabled={!selectedAgent}
+            agentLabel={selectedAgent === 'internal' ? 'Internal Agent' : selectedAgent === 'external' ? 'External Agent' : 'Select agent'}
+          />
+        </div>
 
         <div className="mt-4 grid gap-2.5 sm:grid-cols-2">
-          {prompts.map((prompt) => {
+          {visiblePrompts.map((prompt) => {
             const Icon = ICONS[prompt.icon] || FileText
             return (
               <button

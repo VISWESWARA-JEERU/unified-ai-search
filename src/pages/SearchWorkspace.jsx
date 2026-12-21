@@ -24,6 +24,8 @@ export default function SearchWorkspace() {
     resetRouting,
     confirmSearch,
     submitFollowUp,
+    selectedAgent,
+    selectAgent,
   } = workspace
 
   useEffect(() => {
@@ -41,6 +43,8 @@ export default function SearchWorkspace() {
             onChange={setDraft}
             onSubmit={() => submitQuery(draft)}
             onPrompt={setDraft}
+            selectedAgent={selectedAgent}
+            onSelectAgent={selectAgent}
           />
         ) : (
           <ConversationView

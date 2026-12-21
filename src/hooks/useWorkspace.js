@@ -4,7 +4,6 @@ import {
   INITIAL_CONVERSATIONS,
   INTEGRATIONS,
   defaultSourcesForAgent,
-  detectRouting,
 } from '../data/mockData'
 import { createSearchRequest, runSearch } from '../services/api'
 
@@ -24,6 +23,7 @@ export function useWorkspace() {
   const [messages, setMessages] = useState([])
   const [routing, setRouting] = useState(null)
   const [detected, setDetected] = useState(null)
+  const [selectedAgent, setSelectedAgent] = useState(null)
   const [error, setError] = useState('')
 
   const messagesRef = useRef([])
@@ -51,6 +51,7 @@ export function useWorkspace() {
       setThread(convo.messages)
       setRouting({ query: convo.title, agents: convo.agents, sources: convo.sources })
       setDetected({ agents: convo.agents, sources: convo.sources })
+      setSelectedAgent(convo.agents.includes('internal') ? 'internal' : convo.agents.includes('external') ? 'external' : null)
       setPhase('ready')
       return
     }
@@ -60,6 +61,7 @@ export function useWorkspace() {
     setThread([])
     setRouting(null)
     setDetected(null)
+    setSelectedAgent(null)
     setPhase('welcome')
   }, [session])
 
@@ -77,12 +79,18 @@ export function useWorkspace() {
 
   function startNewSearch() {
     setActiveId(null)
+    setSelectedAgent(null)
     setSession((current) => ({ mode: 'new', id: null, nonce: current.nonce + 1 }))
   }
 
   function openConversation(id) {
     setActiveId(id)
     setSession((current) => ({ mode: 'open', id, nonce: current.nonce + 1 }))
+  }
+
+  function selectAgent(agentId) {
+    if (!['internal', 'external'].includes(agentId)) return
+    setSelectedAgent(agentId)
   }
 
   function saveConversation(record) {
@@ -98,12 +106,15 @@ export function useWorkspace() {
 
   function submitQuery(text) {
     const query = text.trim()
-    if (!query || phase === 'searching') return
-    const nextDetected = detectRouting(query, integrations)
+    if (!query || !selectedAgent || phase === 'searching') return
+    const nextRouting = {
+      agents: [selectedAgent],
+      sources: defaultSourcesForAgent(selectedAgent, query, integrations),
+    }
     if (!titleRef.current) titleRef.current = query
     setThread([...messagesRef.current, { id: uid('user'), role: 'user', content: query }])
-    setRouting({ query, ...nextDetected })
-    setDetected(nextDetected)
+    setRouting({ query, ...nextRouting })
+    setDetected(nextRouting)
     setPhase('routing')
     setDraft('')
     setError('')
@@ -124,21 +135,11 @@ export function useWorkspace() {
   function toggleAgent(agentId) {
     setRouting((current) => {
       if (!current) return current
-      const selected = current.agents.includes(agentId)
-      const agents = selected
-        ? current.agents.filter((id) => id !== agentId)
-        : [...current.agents, agentId]
-      const owned = new Set(
-        integrations.filter((item) => item.group === agentId).map((item) => item.id),
-      )
-      const sources = selected
-        ? current.sources.filter((id) => !owned.has(id))
-        : [
-            ...new Set([
-              ...current.sources,
-              ...defaultSourcesForAgent(agentId, current.query, integrations),
-            ]),
-          ]
+      if (!['internal', 'external'].includes(agentId)) return current
+      if (current.agents.length === 1 && current.agents[0] === agentId) return current
+      setSelectedAgent(agentId)
+      const agents = [agentId]
+      const sources = defaultSourcesForAgent(agentId, current.query, integrations)
       return { ...current, agents, sources }
     })
   }
@@ -146,6 +147,9 @@ export function useWorkspace() {
   function toggleSource(sourceId) {
     setRouting((current) => {
       if (!current) return current
+      const source = integrations.find((item) => item.id === sourceId)
+      if (!source?.connected) return current
+      if (!current.agents.includes(source.group)) return current
       const sources = current.sources.includes(sourceId)
         ? current.sources.filter((id) => id !== sourceId)
         : [...current.sources, sourceId]
@@ -155,7 +159,12 @@ export function useWorkspace() {
 
   function resetRouting() {
     if (!routing) return
-    const next = detectRouting(routing.query, integrations)
+    const agentId = selectedAgent || routing.agents[0]
+    if (!agentId) return
+    const next = {
+      agents: [agentId],
+      sources: defaultSourcesForAgent(agentId, routing.query, integrations),
+    }
     setDetected(next)
     setRouting({ query: routing.query, ...next })
   }
@@ -206,8 +215,16 @@ export function useWorkspace() {
 
   function confirmSearch() {
     if (!routing || phase === 'searching') return
-    if (routing.agents.length === 0 || routing.sources.length === 0) return
-    execute(routing.query, routing.agents, routing.sources, messagesRef.current)
+    const agentIds = selectedAgent ? [selectedAgent] : routing.agents
+    if (agentIds.length === 0) return
+    const allowedSourceIds = new Set(
+      integrations
+        .filter((item) => item.connected && item.group === agentIds[0])
+        .map((item) => item.id),
+    )
+    const sourceIds = routing.sources.filter((id) => allowedSourceIds.has(id))
+    if (sourceIds.length === 0) return
+    execute(routing.query, agentIds, sourceIds, messagesRef.current)
   }
 
   function submitFollowUp() {
@@ -217,7 +234,18 @@ export function useWorkspace() {
     const thread = [...messagesRef.current, user]
     setThread(thread)
     setDraft('')
-    execute(query, routing.agents, routing.sources, thread)
+    const agentIds = selectedAgent ? [selectedAgent] : routing.agents
+    const allowedSourceIds = new Set(
+      integrations
+        .filter((item) => item.connected && item.group === agentIds[0])
+        .map((item) => item.id),
+    )
+    const sourceIds = routing.sources.filter((id) => allowedSourceIds.has(id))
+    if (sourceIds.length === 0) {
+      setError('Select at least one connected source for this agent.')
+      return
+    }
+    execute(query, agentIds, sourceIds, thread)
   }
 
   return {
@@ -236,6 +264,8 @@ export function useWorkspace() {
     startNewSearch,
     openConversation,
     setIntegrationConnected,
+    selectAgent,
+    selectedAgent,
     submitQuery,
     editQuestion,
     toggleAgent,
