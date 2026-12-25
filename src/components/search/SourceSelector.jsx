@@ -2,6 +2,7 @@ import { Check } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import SourceGlyph from '../SourceGlyph'
 import { cn } from '../../utils/cn'
+import { isIntegrationAvailable, integrationStatusLabel } from '../../utils/integrationStatus'
 
 function SourceButton({ source, selected, onToggle }) {
   return (
@@ -43,7 +44,7 @@ function UnavailableSource({ source }) {
       </span>
       <span className="min-w-0 flex-1">
         <span className="block truncate text-sm font-medium text-slate-600">{source.name}</span>
-        <span className="block text-xs text-slate-400">Not connected</span>
+        <span className="block text-xs text-slate-400">{integrationStatusLabel(source)}</span>
       </span>
       <Link to="/sources" className="shrink-0 text-xs font-medium text-[#2563EB] hover:underline">
         Connect
@@ -56,8 +57,8 @@ export default function SourceSelector({ groups, selectedIds, onToggle }) {
   return (
     <div className="space-y-5">
       {groups.map((group) => {
-        const available = group.sources.filter((source) => source.connected)
-        const unavailable = group.sources.filter((source) => !source.connected)
+        const available = group.sources.filter(isIntegrationAvailable)
+        const unavailable = group.sources.filter((source) => !isIntegrationAvailable(source))
 
         return (
           <section key={group.id}>
@@ -76,7 +77,7 @@ export default function SourceSelector({ groups, selectedIds, onToggle }) {
                 ))}
               </div>
             ) : (
-              <p className="text-sm text-slate-500">No connected sources in this group.</p>
+              <p className="text-sm text-slate-500">No available sources in this group.</p>
             )}
             {unavailable.length > 0 && (
               <div className="mt-2 grid gap-2 sm:grid-cols-2">

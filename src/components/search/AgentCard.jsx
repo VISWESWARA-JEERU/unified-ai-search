@@ -1,5 +1,6 @@
 import { Check, Database, Globe } from 'lucide-react'
 import { cn } from '../../utils/cn'
+import { isIntegrationAvailable } from '../../utils/integrationStatus'
 
 const ICONS = {
   database: Database,
@@ -8,8 +9,8 @@ const ICONS = {
 
 export default function AgentCard({ agent, sources, selected, onToggle }) {
   const Icon = ICONS[agent.icon] || Database
-  const connected = sources.filter((source) => source.connected)
-  const unavailable = sources.filter((source) => !source.connected)
+  const connected = sources.filter(isIntegrationAvailable)
+  const unavailable = sources.filter((source) => !isIntegrationAvailable(source))
 
   return (
     <button

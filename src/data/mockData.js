@@ -1,3 +1,5 @@
+import { isIntegrationAvailable } from '../utils/integrationStatus'
+
 const HOUR = 60 * 60 * 1000
 
 export const PROMPTS = [
@@ -50,6 +52,7 @@ export const INTEGRATIONS = [
     description: 'Search authorized company mailboxes.',
     connected: true,
     docType: 'Email',
+    status: 'demo_connected',
   },
   {
     id: 'outlook',
@@ -58,6 +61,7 @@ export const INTEGRATIONS = [
     description: 'Search Exchange and Outlook mail you can access.',
     connected: true,
     docType: 'Email',
+    status: 'demo_connected',
   },
   {
     id: 'postgresql',
@@ -66,6 +70,7 @@ export const INTEGRATIONS = [
     description: 'Query approved application databases.',
     connected: true,
     docType: 'Database',
+    status: 'demo_connected',
   },
   {
     id: 'mysql',
@@ -83,6 +88,7 @@ export const INTEGRATIONS = [
     description: 'Search shared drives and working files.',
     connected: true,
     docType: 'File',
+    status: 'demo_connected',
   },
   {
     id: 'onedrive',
@@ -100,6 +106,7 @@ export const INTEGRATIONS = [
     description: 'Search team sites and document libraries.',
     connected: true,
     docType: 'Site',
+    status: 'demo_connected',
   },
   {
     id: 'internal_documents',
@@ -108,6 +115,7 @@ export const INTEGRATIONS = [
     description: 'Search the controlled document library.',
     connected: true,
     docType: 'Document',
+    status: 'demo_connected',
   },
   {
     id: 'web_search',
@@ -116,6 +124,7 @@ export const INTEGRATIONS = [
     description: 'Search public web results.',
     connected: true,
     docType: 'Web',
+    status: 'demo_connected',
   },
   {
     id: 'external_apis',
@@ -124,6 +133,7 @@ export const INTEGRATIONS = [
     description: 'Call approved third-party data APIs.',
     connected: true,
     docType: 'API',
+    status: 'demo_connected',
   },
   {
     id: 'public_datasets',
@@ -141,6 +151,7 @@ export const INTEGRATIONS = [
     description: 'Search public research briefs and reports.',
     connected: true,
     docType: 'Research',
+    status: 'demo_connected',
   },
 ]
 
@@ -215,7 +226,7 @@ const MAIL_SIGNALS = ['email', 'emails', 'inbox', 'client']
 const POLICY_SIGNALS = ['policy', 'policies', 'hr', 'document', 'compare']
 
 function connectedIds(integrations) {
-  return new Set(integrations.filter((item) => item.connected).map((item) => item.id))
+  return new Set(integrations.filter(isIntegrationAvailable).map((item) => item.id))
 }
 
 function mentions(text, words) {
@@ -373,6 +384,8 @@ function seedConversation({ id, title, query, agents, sources, hoursAgo, legacy 
     agents,
     sources,
     legacy,
+    historicalAgents: legacy ? [...agents] : undefined,
+    historicalSources: legacy ? [...sources] : undefined,
     messages: [
       { id: `${id}-user`, role: 'user', content: query },
       {

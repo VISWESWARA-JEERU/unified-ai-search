@@ -6,6 +6,7 @@ import {
   defaultSourcesForAgent,
 } from '../data/mockData'
 import { createSearchRequest, runSearch } from '../services/api'
+import { isIntegrationAvailable } from '../utils/integrationStatus'
 
 function uid(prefix) {
   return `${prefix}-${Math.random().toString(36).slice(2, 9)}`
@@ -24,6 +25,21 @@ function historicalAgents(conversation) {
 
 function historicalSources(conversation) {
   return Array.isArray(conversation?.sources) ? [...conversation.sources] : []
+}
+
+function conversationProvenance(conversation) {
+  if (!conversation) return null
+  const agents = Array.isArray(conversation.historicalAgents)
+    ? [...conversation.historicalAgents]
+    : conversation.legacy
+      ? historicalAgents(conversation)
+      : null
+  const sources = Array.isArray(conversation.historicalSources)
+    ? [...conversation.historicalSources]
+    : conversation.legacy
+      ? historicalSources(conversation)
+      : null
+  return agents && sources ? { agents, sources } : null
 }
 
 export function useWorkspace() {
@@ -74,41 +90,46 @@ export function useWorkspace() {
     const agentId = normalizeConversationAgent(convo)
     const legacyAgents = historicalAgents(convo)
     const legacySources = historicalSources(convo)
-    const isLegacy = legacyAgents.length > 1
+    const provenance = conversationProvenance(convo)
+    const isLegacy = Boolean(convo.legacy || provenance)
+    const retainedAgents = provenance?.agents || legacyAgents
+    const retainedSources = provenance?.sources || legacySources
     const allowedSourceIds = new Set(
       integrations
-        .filter((item) => item.connected && item.group === agentId)
+        .filter((item) => isIntegrationAvailable(item) && item.group === agentId)
         .map((item) => item.id),
     )
-    const sources = legacySources.filter((id) => allowedSourceIds.has(id))
+    const sources = retainedSources.filter((id) => allowedSourceIds.has(id))
     conversationIdRef.current = convo.id
     titleRef.current = convo.title
     setThread(
-      (Array.isArray(convo.messages) ? convo.messages : []).map((message) =>
-        message.role === 'assistant'
-          ? {
-              ...message,
-              legacy: isLegacy,
-              historicalAgents: legacyAgents,
-              historicalSources: legacySources,
-            }
-          : message,
-      ),
+      (Array.isArray(convo.messages) ? convo.messages : []).map((message) => {
+        if (message.role !== 'assistant') return message
+        if (message.legacy || message.historicalAgents || message.historicalSources) {
+          return {
+            ...message,
+            legacy: isLegacy,
+            historicalAgents: retainedAgents,
+            historicalSources: retainedSources,
+          }
+        }
+        return message
+      }),
     )
     setRouting({
       query: convo.title,
       agents: agentId ? [agentId] : [],
       sources,
       legacy: isLegacy,
-      historicalAgents: legacyAgents,
-      historicalSources: legacySources,
+      historicalAgents: retainedAgents,
+      historicalSources: retainedSources,
     })
     setDetected({
       agents: agentId ? [agentId] : [],
       sources,
       legacy: isLegacy,
-      historicalAgents: legacyAgents,
-      historicalSources: legacySources,
+      historicalAgents: retainedAgents,
+      historicalSources: retainedSources,
     })
     setSelectedAgent(agentId)
     setPhase('ready')
@@ -145,7 +166,7 @@ export function useWorkspace() {
             item.id === id ? { ...item, connected } : item,
           )
           .filter((item) => item.group === agentId)
-          .filter((item) => item.connected)
+          .filter((item) => isIntegrationAvailable(item))
           .map((item) => item.id),
       )
       const sources = current.sources.filter((sourceId) => available.has(sourceId))
@@ -187,7 +208,7 @@ export function useWorkspace() {
     setRouting((current) => {
       if (!current) return current
       const source = integrations.find((item) => item.id === sourceId)
-      if (!source?.connected) return current
+      if (!isIntegrationAvailable(source)) return current
       if (!current.agents.includes(source.group)) return current
       const sources = current.sources.includes(sourceId)
         ? current.sources.filter((id) => id !== sourceId)
@@ -236,10 +257,20 @@ export function useWorkspace() {
       )
       setThread(next)
       setPhase('ready')
-      setRouting({ query, agents, sources })
+      setRouting((current) => ({
+        ...(current || {}),
+        query,
+        agents,
+        sources,
+      }))
 
       const id = conversationIdRef.current || uid('convo')
       conversationIdRef.current = id
+      const existing = conversations.find((conversation) => conversation.id === id)
+      const existingProvenance = conversationProvenance(existing)
+      const isLegacyConversation = Boolean(existing?.legacy || existingProvenance)
+      const originalAgents = existingProvenance?.agents || (isLegacyConversation ? historicalAgents(existing) : undefined)
+      const originalSources = existingProvenance?.sources || (isLegacyConversation ? historicalSources(existing) : undefined)
       saveConversation({
         id,
         title: titleRef.current || query,
@@ -247,7 +278,9 @@ export function useWorkspace() {
         agents,
         sources,
         messages: next,
-        legacy: routing?.legacy || false,
+        legacy: isLegacyConversation,
+        historicalAgents: isLegacyConversation ? originalAgents : undefined,
+        historicalSources: isLegacyConversation ? originalSources : undefined,
       })
       setSearchCount((count) => count + 1)
     } catch (error) {
@@ -268,7 +301,7 @@ export function useWorkspace() {
     const agentIds = [agentId]
     const allowedSourceIds = new Set(
       integrations
-        .filter((item) => item.connected && item.group === agentIds[0])
+        .filter((item) => isIntegrationAvailable(item) && item.group === agentIds[0])
         .map((item) => item.id),
     )
     const sourceIds = routing.sources.filter((id) => allowedSourceIds.has(id))
@@ -289,7 +322,7 @@ export function useWorkspace() {
     }
     const allowedSourceIds = new Set(
       integrations
-        .filter((item) => item.connected && item.group === agentId)
+        .filter((item) => isIntegrationAvailable(item) && item.group === agentId)
         .map((item) => item.id),
     )
     const sourceIds = routing.sources.filter((id) => allowedSourceIds.has(id))

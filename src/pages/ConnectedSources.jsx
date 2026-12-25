@@ -33,7 +33,7 @@ export default function ConnectedSources() {
       if (filter === 'connected' && !isIntegrationAvailable(item)) return false
       if (
         filter === 'setup'
-        && ['connected', 'demo_connected'].includes(getIntegrationStatus(item))
+        && getIntegrationStatus(item) !== 'not_configured'
       ) return false
       return true
     })
