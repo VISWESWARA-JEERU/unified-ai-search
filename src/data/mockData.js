@@ -365,13 +365,14 @@ export function buildDemoResponse(query, agentIds, sourceIds) {
   }
 }
 
-function seedConversation({ id, title, query, agents, sources, hoursAgo }) {
+function seedConversation({ id, title, query, agents, sources, hoursAgo, legacy = false }) {
   return {
     id,
     title,
     updatedAt: Date.now() - hoursAgo * HOUR,
     agents,
     sources,
+    legacy,
     messages: [
       { id: `${id}-user`, role: 'user', content: query },
       {
@@ -381,6 +382,9 @@ function seedConversation({ id, title, query, agents, sources, hoursAgo }) {
         agents,
         sources,
         response: buildDemoResponse(query, agents, sources),
+        legacy,
+        historicalAgents: legacy ? [...agents] : undefined,
+        historicalSources: legacy ? [...sources] : undefined,
       },
     ],
   }
@@ -418,6 +422,7 @@ export const INITIAL_CONVERSATIONS = [
     agents: ['internal', 'external'],
     sources: ['internal_documents', 'sharepoint', 'google_drive', 'web_search', 'research_sources'],
     hoursAgo: 80,
+    legacy: true,
   }),
 ]
 

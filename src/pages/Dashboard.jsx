@@ -1,11 +1,33 @@
 import { ArrowRight } from 'lucide-react'
 import { Link, useOutletContext } from 'react-router-dom'
 import { historyGroup } from '../utils/format'
+import { isIntegrationAvailable } from '../utils/integrationStatus'
+
+function conversationAgentLabel(conversation) {
+  const agents = Array.isArray(conversation?.agents) ? conversation.agents : []
+  if (agents.includes('internal') && agents.includes('external')) {
+    return 'Legacy: Internal + External'
+  }
+  if (agents.includes('internal')) return 'Internal Agent'
+  if (agents.includes('external')) return 'External Agent'
+  return 'Agent unavailable'
+}
+
+function conversationStatus(conversation) {
+  const messages = Array.isArray(conversation?.messages) ? conversation.messages : []
+  if (messages.some((message) => message.status === 'loading')) return 'Searching'
+  if (messages.some((message) => message.status === 'failed' || message.status === 'error')) return 'Failed'
+  if (messages.some((message) => message.role === 'assistant' && message.status === 'complete')) {
+    return 'Completed'
+  }
+  if (messages.some((message) => message.role === 'assistant')) return 'In progress'
+  return 'Not started'
+}
 
 export default function Dashboard() {
   const { integrations, conversations, startNewSearch, openConversation } =
     useOutletContext()
-  const connected = integrations.filter((item) => item.connected).length
+  const connected = integrations.filter(isIntegrationAvailable).length
   const recent = conversations.slice(0, 5)
   const internalCount = conversations.filter((item) => item.agents?.includes('internal')).length
   const externalCount = conversations.filter((item) => item.agents?.includes('external')).length
@@ -40,7 +62,7 @@ export default function Dashboard() {
 
         <div className="mt-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
           <article className="rounded-[14px] border border-slate-200 bg-white px-4 py-4">
-            <p className="text-sm text-slate-500">Total searches</p>
+            <p className="text-sm text-slate-500">Total conversations</p>
             <p className="mt-2 text-3xl font-semibold tracking-tight text-slate-900">{conversations.length}</p>
             <p className="mt-1 text-xs text-slate-400">Conversations with search history</p>
           </article>
@@ -50,12 +72,12 @@ export default function Dashboard() {
             <p className="mt-1 text-xs text-slate-400">Completed assistant responses</p>
           </article>
           <article className="rounded-[14px] border border-slate-200 bg-white px-4 py-4">
-            <p className="text-sm text-slate-500">Connected integrations</p>
+            <p className="text-sm text-slate-500">Available integrations</p>
             <p className="mt-2 text-3xl font-semibold tracking-tight text-slate-900">
               {connected}
               <span className="ml-1 text-lg font-medium text-slate-400">/ {integrations.length}</span>
             </p>
-            <p className="mt-1 text-xs text-slate-400">Sources available to a new search</p>
+            <p className="mt-1 text-xs text-slate-400">Demo or backend-confirmed sources available</p>
           </article>
         </div>
 
@@ -73,7 +95,7 @@ export default function Dashboard() {
                   <span className="min-w-0">
                     <span className="block truncate text-sm text-slate-800">{item.title}</span>
                     <span className="mt-1 block text-xs text-slate-400">
-                      {item.agents?.includes('internal') ? 'Internal Agent' : 'External Agent'} · Completed
+                      {conversationAgentLabel(item)} · {conversationStatus(item)}
                     </span>
                   </span>
                   <span className="shrink-0 text-xs text-slate-400">{historyGroup(item.updatedAt)}</span>

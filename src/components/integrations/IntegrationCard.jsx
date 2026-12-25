@@ -1,15 +1,11 @@
 import SourceGlyph from '../SourceGlyph'
 import { cn } from '../../utils/cn'
+import { getIntegrationStatus, integrationStatusLabel, isIntegrationAvailable } from '../../utils/integrationStatus'
 
 export default function IntegrationCard({ integration, onManage }) {
-  const { connected, status } = integration
-  const state = status || (connected ? 'demo_connected' : 'disconnected')
-  const statusLabel =
-    state === 'demo_connected'
-      ? 'Demo connected'
-      : state === 'not_configured'
-        ? 'Not configured'
-        : 'Disconnected'
+  const state = getIntegrationStatus(integration)
+  const statusLabel = integrationStatusLabel(integration)
+  const available = isIntegrationAvailable(integration)
   const statusClass =
     state === 'demo_connected'
       ? 'bg-emerald-50 text-emerald-700'
@@ -49,7 +45,7 @@ export default function IntegrationCard({ integration, onManage }) {
         </div>
       </div>
       <div className="mt-4">
-        {connected ? (
+        {available ? (
           <button
             type="button"
             onClick={onManage}

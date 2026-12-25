@@ -5,10 +5,18 @@ import { cn } from '../../utils/cn'
 import { isDemoMode } from '../../services/apiClient'
 
 function answerText(response) {
-  const paragraphs = Array.isArray(response?.paragraphs) ? response.paragraphs : []
-  const sections = Array.isArray(response?.sections) ? response.sections : []
-  const findings = Array.isArray(response?.findings) ? response.findings : []
-  const references = Array.isArray(response?.references) ? response.references : []
+  const paragraphs = Array.isArray(response?.paragraphs)
+    ? response.paragraphs.filter((paragraph) => typeof paragraph === 'string')
+    : []
+  const sections = Array.isArray(response?.sections)
+    ? response.sections.filter((section) => section && typeof section === 'object')
+    : []
+  const findings = Array.isArray(response?.findings)
+    ? response.findings.filter((finding) => typeof finding === 'string')
+    : []
+  const references = Array.isArray(response?.references)
+    ? response.references.filter((source) => source && typeof source === 'object')
+    : []
   const lines = [response?.disclaimer || '', '', ...paragraphs, '']
   sections.forEach((section) => {
     lines.push(section.heading, section.body, '')
@@ -25,10 +33,18 @@ function answerText(response) {
 export default function AIResponse({ response }) {
   const [copied, setCopied] = useState(false)
   const [vote, setVote] = useState(null)
-  const paragraphs = Array.isArray(response?.paragraphs) ? response.paragraphs : []
-  const sections = Array.isArray(response?.sections) ? response.sections : []
-  const findings = Array.isArray(response?.findings) ? response.findings : []
-  const references = Array.isArray(response?.references) ? response.references : []
+  const paragraphs = Array.isArray(response?.paragraphs)
+    ? response.paragraphs.filter((paragraph) => typeof paragraph === 'string')
+    : []
+  const sections = Array.isArray(response?.sections)
+    ? response.sections.filter((section) => section && typeof section === 'object')
+    : []
+  const findings = Array.isArray(response?.findings)
+    ? response.findings.filter((finding) => typeof finding === 'string')
+    : []
+  const references = Array.isArray(response?.references)
+    ? response.references.filter((source) => source && typeof source === 'object')
+    : []
   const disclaimer = response?.disclaimer
 
   async function copyAnswer() {

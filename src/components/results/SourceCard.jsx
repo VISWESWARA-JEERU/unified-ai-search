@@ -5,11 +5,13 @@ import Modal from '../ui/Modal'
 
 export default function SourceCard({ source }) {
   const [open, setOpen] = useState(false)
+  if (!source || typeof source !== 'object') return null
+  const sourceId = source.id || `source-${source.sourceId || 'unknown'}`
 
   return (
     <>
       <article
-        id={`source-${source.id}`}
+        id={`source-${sourceId}`}
         className="rounded-[12px] border border-slate-200 bg-white px-3.5 py-3"
       >
         <div className="flex items-start gap-3">

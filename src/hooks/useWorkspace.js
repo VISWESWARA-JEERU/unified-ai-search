@@ -18,6 +18,14 @@ function normalizeConversationAgent(conversation) {
   return null
 }
 
+function historicalAgents(conversation) {
+  return Array.isArray(conversation?.agents) ? [...conversation.agents] : []
+}
+
+function historicalSources(conversation) {
+  return Array.isArray(conversation?.sources) ? [...conversation.sources] : []
+}
+
 export function useWorkspace() {
   const [integrations, setIntegrations] = useState(INTEGRATIONS)
   const [conversations, setConversations] = useState(INITIAL_CONVERSATIONS)
@@ -64,17 +72,44 @@ export function useWorkspace() {
     const convo = conversations.find((item) => item.id === id)
     if (!convo) return
     const agentId = normalizeConversationAgent(convo)
+    const legacyAgents = historicalAgents(convo)
+    const legacySources = historicalSources(convo)
+    const isLegacy = legacyAgents.length > 1
     const allowedSourceIds = new Set(
       integrations
         .filter((item) => item.connected && item.group === agentId)
         .map((item) => item.id),
     )
-    const sources = (convo.sources || []).filter((id) => allowedSourceIds.has(id))
+    const sources = legacySources.filter((id) => allowedSourceIds.has(id))
     conversationIdRef.current = convo.id
     titleRef.current = convo.title
-    setThread(convo.messages)
-    setRouting({ query: convo.title, agents: agentId ? [agentId] : [], sources })
-    setDetected({ agents: agentId ? [agentId] : [], sources })
+    setThread(
+      (Array.isArray(convo.messages) ? convo.messages : []).map((message) =>
+        message.role === 'assistant'
+          ? {
+              ...message,
+              legacy: isLegacy,
+              historicalAgents: legacyAgents,
+              historicalSources: legacySources,
+            }
+          : message,
+      ),
+    )
+    setRouting({
+      query: convo.title,
+      agents: agentId ? [agentId] : [],
+      sources,
+      legacy: isLegacy,
+      historicalAgents: legacyAgents,
+      historicalSources: legacySources,
+    })
+    setDetected({
+      agents: agentId ? [agentId] : [],
+      sources,
+      legacy: isLegacy,
+      historicalAgents: legacyAgents,
+      historicalSources: legacySources,
+    })
     setSelectedAgent(agentId)
     setPhase('ready')
   }
@@ -212,6 +247,7 @@ export function useWorkspace() {
         agents,
         sources,
         messages: next,
+        legacy: routing?.legacy || false,
       })
       setSearchCount((count) => count + 1)
     } catch (error) {

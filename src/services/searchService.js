@@ -8,8 +8,8 @@ export async function submitSearch(request) {
 }
 
 export async function submitFollowUp(conversationId, request) {
-  return apiRequest(`/conversations/${encodeURIComponent(conversationId)}/search`, {
-    method: 'POST',
-    body: JSON.stringify(request),
+  return submitSearch({
+    ...request,
+    conversation_id: conversationId,
   })
 }

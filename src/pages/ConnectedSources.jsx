@@ -4,6 +4,7 @@ import { useOutletContext } from 'react-router-dom'
 import IntegrationCard from '../components/integrations/IntegrationCard'
 import Modal from '../components/ui/Modal'
 import { cn } from '../utils/cn'
+import { getIntegrationStatus, isIntegrationAvailable, integrationStatusLabel } from '../utils/integrationStatus'
 
 const FILTERS = [
   { id: 'all', label: 'All' },
@@ -19,7 +20,7 @@ export default function ConnectedSources() {
   const [filter, setFilter] = useState('all')
   const [managedId, setManagedId] = useState(null)
 
-  const connectedCount = integrations.filter((item) => item.connected).length
+  const connectedCount = integrations.filter(isIntegrationAvailable).length
   const managed = integrations.find((item) => item.id === managedId)
 
   const visible = useMemo(() => {
@@ -29,8 +30,11 @@ export default function ConnectedSources() {
       if (needle && !haystack.includes(needle)) return false
       if (filter === 'internal' && item.group !== 'internal') return false
       if (filter === 'external' && item.group !== 'external') return false
-      if (filter === 'connected' && !item.connected) return false
-      if (filter === 'setup' && item.connected) return false
+      if (filter === 'connected' && !isIntegrationAvailable(item)) return false
+      if (
+        filter === 'setup'
+        && ['connected', 'demo_connected'].includes(getIntegrationStatus(item))
+      ) return false
       return true
     })
   }, [integrations, query, filter])
@@ -45,7 +49,7 @@ export default function ConnectedSources() {
       <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <p className="text-sm text-slate-500">
-            {connectedCount} of {integrations.length} integrations connected
+            {connectedCount} of {integrations.length} integrations available
           </p>
           <div className="relative w-full sm:max-w-xs">
             <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-slate-400" />
@@ -106,7 +110,7 @@ export default function ConnectedSources() {
           <dl className="mt-4 space-y-2 text-sm">
             <div className="flex justify-between gap-4">
               <dt className="text-slate-500">Status</dt>
-              <dd className="text-slate-800">{managed.connected ? 'Connected' : 'Not connected'}</dd>
+              <dd className="text-slate-800">{integrationStatusLabel(managed)}</dd>
             </div>
             <div className="flex justify-between gap-4">
               <dt className="text-slate-500">Access</dt>

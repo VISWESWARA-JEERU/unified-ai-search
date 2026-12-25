@@ -4,6 +4,7 @@ import RoutingPreview from './RoutingPreview'
 import { agentById } from '../../data/mockData'
 
 function sourceLabel(ids, integrations) {
+  if (!Array.isArray(ids) || !Array.isArray(integrations)) return ''
   return ids
     .map((id) => integrations.find((item) => item.id === id)?.name)
     .filter(Boolean)
@@ -27,11 +28,22 @@ function SearchProgress({ label }) {
   )
 }
 
-function RouteStatus({ agents, sources, integrations }) {
-  const agentId = Array.isArray(agents) ? (agents.includes('internal') ? 'internal' : agents[0]) : agents
+function RouteStatus({ agents, sources, integrations, legacy, historicalAgents, historicalSources }) {
+  const normalizedAgents = Array.isArray(agents) ? agents : agents ? [agents] : []
+  const agentIds = legacy
+    ? (Array.isArray(historicalAgents) ? historicalAgents : normalizedAgents)
+    : normalizedAgents
+  const sourceIds = legacy
+    ? (Array.isArray(historicalSources) ? historicalSources : (Array.isArray(sources) ? sources : []))
+    : (Array.isArray(sources) ? sources : [])
   return (
     <div className="mb-3 flex flex-wrap items-center gap-2">
-      {[agentId].filter(Boolean).map((id) => (
+      {legacy && (
+        <span className="rounded-full border border-amber-200 bg-amber-50 px-2 py-1 text-[11px] font-medium text-amber-800">
+          Legacy multi-agent result
+        </span>
+      )}
+      {agentIds.filter(Boolean).map((id) => (
         <span
           key={id}
           className="rounded-full bg-slate-100 px-2 py-1 text-[11px] font-medium text-slate-600"
@@ -39,7 +51,7 @@ function RouteStatus({ agents, sources, integrations }) {
           {agentById(id)?.name || id}
         </span>
       ))}
-      <span className="text-xs leading-5 text-slate-500">{sourceLabel(sources, integrations)}</span>
+      <span className="text-xs leading-5 text-slate-500">{sourceLabel(sourceIds, integrations)}</span>
     </div>
   )
 }
@@ -79,7 +91,7 @@ export default function ConversationView({
               {message.status === 'loading' ? (
                 <SearchProgress
                   label={
-                    message.sources.length
+                    Array.isArray(message.sources) && message.sources.length
                       ? `Searching ${sourceLabel(message.sources, integrations)}`
                       : 'Searching confirmed sources'
                   }
@@ -90,6 +102,9 @@ export default function ConversationView({
                     agents={message.agents}
                     sources={message.sources}
                     integrations={integrations}
+                    legacy={message.legacy || message.agents?.length > 1}
+                    historicalAgents={message.historicalAgents || message.agents}
+                    historicalSources={message.historicalSources || message.sources}
                   />
                   <AIResponse response={message.response} />
                 </>
