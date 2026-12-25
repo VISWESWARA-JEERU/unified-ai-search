@@ -1,4 +1,3 @@
-import { useEffect, useState } from 'react'
 import { Loader2, Sparkles } from 'lucide-react'
 import AIResponse from '../results/AIResponse'
 import RoutingPreview from './RoutingPreview'
@@ -12,23 +11,13 @@ function sourceLabel(ids, integrations) {
 }
 
 function SearchProgress({ label }) {
-  const [step, setStep] = useState(0)
-  const steps = ['Confirming agents and sources', label, 'Preparing the sample answer']
-
-  useEffect(() => {
-    const timer = window.setInterval(() => {
-      setStep((current) => Math.min(current + 1, 2))
-    }, 650)
-    return () => window.clearInterval(timer)
-  }, [])
-
   return (
     <div className="rounded-[14px] border border-slate-200 bg-white px-4 py-3">
       <div className="flex items-center gap-3">
         <Loader2 className="h-4 w-4 shrink-0 animate-spin text-[#2563EB]" />
         <div className="min-w-0">
-          <p className="text-sm font-medium text-slate-800">{steps[step]}</p>
-          <p className="text-xs text-slate-500">Demonstration search</p>
+          <p className="text-sm font-medium text-slate-800">{label}</p>
+          <p className="text-xs text-slate-500">Searching with the selected agent and sources</p>
         </div>
       </div>
       <div className="mt-3 h-1 overflow-hidden rounded-full bg-slate-100">
@@ -39,9 +28,10 @@ function SearchProgress({ label }) {
 }
 
 function RouteStatus({ agents, sources, integrations }) {
+  const agentId = Array.isArray(agents) ? (agents.includes('internal') ? 'internal' : agents[0]) : agents
   return (
     <div className="mb-3 flex flex-wrap items-center gap-2">
-      {agents.map((id) => (
+      {[agentId].filter(Boolean).map((id) => (
         <span
           key={id}
           className="rounded-full bg-slate-100 px-2 py-1 text-[11px] font-medium text-slate-600"

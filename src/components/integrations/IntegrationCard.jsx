@@ -2,7 +2,20 @@ import SourceGlyph from '../SourceGlyph'
 import { cn } from '../../utils/cn'
 
 export default function IntegrationCard({ integration, onManage }) {
-  const { connected } = integration
+  const { connected, status } = integration
+  const state = status || (connected ? 'demo_connected' : 'disconnected')
+  const statusLabel =
+    state === 'demo_connected'
+      ? 'Demo connected'
+      : state === 'not_configured'
+        ? 'Not configured'
+        : 'Disconnected'
+  const statusClass =
+    state === 'demo_connected'
+      ? 'bg-emerald-50 text-emerald-700'
+      : state === 'not_configured'
+        ? 'bg-amber-50 text-amber-700'
+        : 'bg-slate-100 text-slate-500'
 
   return (
     <article className="flex h-full flex-col rounded-[14px] border border-slate-200 bg-white p-4">
@@ -16,13 +29,20 @@ export default function IntegrationCard({ integration, onManage }) {
             <span
               className={cn(
                 'inline-flex shrink-0 items-center gap-1.5 rounded-full px-2 py-0.5 text-[11px] font-medium',
-                connected ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-500',
+                statusClass,
               )}
             >
               <span
-                className={cn('h-1.5 w-1.5 rounded-full', connected ? 'bg-emerald-500' : 'bg-slate-400')}
+                className={cn(
+                  'h-1.5 w-1.5 rounded-full',
+                  state === 'demo_connected'
+                    ? 'bg-emerald-500'
+                    : state === 'not_configured'
+                      ? 'bg-amber-500'
+                      : 'bg-slate-400',
+                )}
               />
-              {connected ? 'Connected' : 'Not connected'}
+              {statusLabel}
             </span>
           </div>
           <p className="mt-1 text-sm leading-5 text-slate-500">{integration.description}</p>

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import {
   BASE_SEARCH_COUNT,
   INITIAL_CONVERSATIONS,
@@ -11,12 +11,18 @@ function uid(prefix) {
   return `${prefix}-${Math.random().toString(36).slice(2, 9)}`
 }
 
+function normalizeConversationAgent(conversation) {
+  const agents = Array.isArray(conversation?.agents) ? conversation.agents : []
+  if (agents.includes('internal')) return 'internal'
+  if (agents.includes('external')) return 'external'
+  return null
+}
+
 export function useWorkspace() {
   const [integrations, setIntegrations] = useState(INTEGRATIONS)
   const [conversations, setConversations] = useState(INITIAL_CONVERSATIONS)
   const [activeId, setActiveId] = useState(null)
   const [searchCount, setSearchCount] = useState(BASE_SEARCH_COUNT)
-  const [session, setSession] = useState({ mode: 'new', id: null, nonce: 0 })
 
   const [phase, setPhase] = useState('welcome')
   const [draft, setDraft] = useState('')
@@ -30,62 +36,47 @@ export function useWorkspace() {
   const requestToken = useRef(0)
   const conversationIdRef = useRef(null)
   const titleRef = useRef('')
-  const conversationsRef = useRef(conversations)
-  conversationsRef.current = conversations
 
   function setThread(next) {
     messagesRef.current = next
     setMessages(next)
   }
 
-  useEffect(() => {
+  function startNewSearch() {
     requestToken.current += 1
+    setActiveId(null)
+    setSelectedAgent(null)
     setError('')
     setDraft('')
-
-    if (session.mode === 'open') {
-      const convo = conversationsRef.current.find((item) => item.id === session.id)
-      if (!convo) return
-      conversationIdRef.current = convo.id
-      titleRef.current = convo.title
-      setThread(convo.messages)
-      setRouting({ query: convo.title, agents: convo.agents, sources: convo.sources })
-      setDetected({ agents: convo.agents, sources: convo.sources })
-      setSelectedAgent(convo.agents.includes('internal') ? 'internal' : convo.agents.includes('external') ? 'external' : null)
-      setPhase('ready')
-      return
-    }
-
     conversationIdRef.current = null
     titleRef.current = ''
     setThread([])
     setRouting(null)
     setDetected(null)
-    setSelectedAgent(null)
     setPhase('welcome')
-  }, [session])
-
-  useEffect(() => {
-    setRouting((current) => {
-      if (!current) return current
-      const available = new Set(
-        integrations.filter((item) => item.connected).map((item) => item.id),
-      )
-      const sources = current.sources.filter((id) => available.has(id))
-      if (sources.length === current.sources.length) return current
-      return { ...current, sources }
-    })
-  }, [integrations])
-
-  function startNewSearch() {
-    setActiveId(null)
-    setSelectedAgent(null)
-    setSession((current) => ({ mode: 'new', id: null, nonce: current.nonce + 1 }))
   }
 
   function openConversation(id) {
+    requestToken.current += 1
     setActiveId(id)
-    setSession((current) => ({ mode: 'open', id, nonce: current.nonce + 1 }))
+    setError('')
+    setDraft('')
+    const convo = conversations.find((item) => item.id === id)
+    if (!convo) return
+    const agentId = normalizeConversationAgent(convo)
+    const allowedSourceIds = new Set(
+      integrations
+        .filter((item) => item.connected && item.group === agentId)
+        .map((item) => item.id),
+    )
+    const sources = (convo.sources || []).filter((id) => allowedSourceIds.has(id))
+    conversationIdRef.current = convo.id
+    titleRef.current = convo.title
+    setThread(convo.messages)
+    setRouting({ query: convo.title, agents: agentId ? [agentId] : [], sources })
+    setDetected({ agents: agentId ? [agentId] : [], sources })
+    setSelectedAgent(agentId)
+    setPhase('ready')
   }
 
   function selectAgent(agentId) {
@@ -100,16 +91,40 @@ export function useWorkspace() {
 
   function setIntegrationConnected(id, connected) {
     setIntegrations((prev) =>
-      prev.map((item) => (item.id === id ? { ...item, connected } : item)),
+      prev.map((item) =>
+        item.id === id
+          ? {
+              ...item,
+              connected,
+              status: connected ? 'demo_connected' : 'disconnected',
+            }
+          : item,
+      ),
     )
+    setRouting((current) => {
+      if (!current) return current
+      const agentId = current.agents[0]
+      const available = new Set(
+        integrations
+          .map((item) =>
+            item.id === id ? { ...item, connected } : item,
+          )
+          .filter((item) => item.group === agentId)
+          .filter((item) => item.connected)
+          .map((item) => item.id),
+      )
+      const sources = current.sources.filter((sourceId) => available.has(sourceId))
+      return { ...current, sources }
+    })
   }
 
   function submitQuery(text) {
     const query = text.trim()
     if (!query || !selectedAgent || phase === 'searching') return
+    const eligibleSources = defaultSourcesForAgent(selectedAgent, query, integrations)
     const nextRouting = {
       agents: [selectedAgent],
-      sources: defaultSourcesForAgent(selectedAgent, query, integrations),
+      sources: eligibleSources,
     }
     if (!titleRef.current) titleRef.current = query
     setThread([...messagesRef.current, { id: uid('user'), role: 'user', content: query }])
@@ -129,19 +144,8 @@ export function useWorkspace() {
     setThread([])
     setRouting(null)
     setDetected(null)
+    setSelectedAgent(null)
     setPhase('welcome')
-  }
-
-  function toggleAgent(agentId) {
-    setRouting((current) => {
-      if (!current) return current
-      if (!['internal', 'external'].includes(agentId)) return current
-      if (current.agents.length === 1 && current.agents[0] === agentId) return current
-      setSelectedAgent(agentId)
-      const agents = [agentId]
-      const sources = defaultSourcesForAgent(agentId, current.query, integrations)
-      return { ...current, agents, sources }
-    })
   }
 
   function toggleSource(sourceId) {
@@ -210,36 +214,22 @@ export function useWorkspace() {
         messages: next,
       })
       setSearchCount((count) => count + 1)
-    } catch {
+    } catch (error) {
       if (token !== requestToken.current) return
       setThread(thread)
       setPhase(thread.some((message) => message.role === 'assistant') ? 'ready' : 'routing')
-      setError('The sample search could not be completed.')
+      setError(error instanceof Error ? error.message : 'The search could not be completed.')
     }
   }
 
   function confirmSearch() {
     if (!routing || phase === 'searching') return
-    const agentIds = selectedAgent ? [selectedAgent] : routing.agents
-    if (agentIds.length === 0) return
-    const allowedSourceIds = new Set(
-      integrations
-        .filter((item) => item.connected && item.group === agentIds[0])
-        .map((item) => item.id),
-    )
-    const sourceIds = routing.sources.filter((id) => allowedSourceIds.has(id))
-    if (sourceIds.length === 0) return
-    execute(routing.query, agentIds, sourceIds, messagesRef.current)
-  }
-
-  function submitFollowUp() {
-    const query = draft.trim()
-    if (!query || phase === 'searching' || !routing) return
-    const user = { id: uid('user'), role: 'user', content: query }
-    const thread = [...messagesRef.current, user]
-    setThread(thread)
-    setDraft('')
-    const agentIds = selectedAgent ? [selectedAgent] : routing.agents
+    const agentId = selectedAgent
+    if (!agentId) {
+      setError('Select an agent before confirming the search.')
+      return
+    }
+    const agentIds = [agentId]
     const allowedSourceIds = new Set(
       integrations
         .filter((item) => item.connected && item.group === agentIds[0])
@@ -250,6 +240,32 @@ export function useWorkspace() {
       setError('Select at least one connected source for this agent.')
       return
     }
+    execute(routing.query, agentIds, sourceIds, messagesRef.current)
+  }
+
+  function submitFollowUp() {
+    const query = draft.trim()
+    if (!query || phase === 'searching' || !routing) return
+    const agentId = selectedAgent || routing.agents[0]
+    if (!['internal', 'external'].includes(agentId)) {
+      setError('Select an agent before submitting a follow-up.')
+      return
+    }
+    const allowedSourceIds = new Set(
+      integrations
+        .filter((item) => item.connected && item.group === agentId)
+        .map((item) => item.id),
+    )
+    const sourceIds = routing.sources.filter((id) => allowedSourceIds.has(id))
+    if (sourceIds.length === 0) {
+      setError('No connected sources are available for this agent.')
+      return
+    }
+    const user = { id: uid('user'), role: 'user', content: query }
+    const thread = [...messagesRef.current, user]
+    setThread(thread)
+    setDraft('')
+    const agentIds = [agentId]
     execute(query, agentIds, sourceIds, thread)
   }
 
@@ -258,7 +274,6 @@ export function useWorkspace() {
     conversations,
     activeId,
     searchCount,
-    session,
     phase,
     draft,
     setDraft,
@@ -273,7 +288,6 @@ export function useWorkspace() {
     selectedAgent,
     submitQuery,
     editQuestion,
-    toggleAgent,
     toggleSource,
     resetRouting,
     confirmSearch,

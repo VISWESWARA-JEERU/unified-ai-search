@@ -74,6 +74,7 @@ export const INTEGRATIONS = [
     description: 'Query legacy operational databases.',
     connected: false,
     docType: 'Database',
+    status: 'not_configured',
   },
   {
     id: 'google_drive',
@@ -90,6 +91,7 @@ export const INTEGRATIONS = [
     description: 'Search files stored in OneDrive.',
     connected: false,
     docType: 'File',
+    status: 'not_configured',
   },
   {
     id: 'sharepoint',
@@ -130,6 +132,7 @@ export const INTEGRATIONS = [
     description: 'Search published datasets and tables.',
     connected: false,
     docType: 'Dataset',
+    status: 'not_configured',
   },
   {
     id: 'research_sources',

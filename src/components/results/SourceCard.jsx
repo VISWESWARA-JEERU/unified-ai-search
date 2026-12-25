@@ -24,7 +24,13 @@ export default function SourceCard({ source }) {
               </h3>
               <button
                 type="button"
-                onClick={() => setOpen(true)}
+                onClick={() => {
+                  if (source.url) {
+                    window.open(source.url, '_blank', 'noopener,noreferrer')
+                  } else {
+                    setOpen(true)
+                  }
+                }}
                 className="inline-flex shrink-0 items-center gap-1 text-xs font-medium text-[#2563EB] hover:underline"
               >
                 Open
@@ -32,10 +38,12 @@ export default function SourceCard({ source }) {
               </button>
             </div>
             <p className="mt-1 text-xs text-slate-500">
-              {source.application} · {source.type}
+              {source.application || 'Unknown source'} · {source.type || 'Source'}
               {source.date ? ` · ${source.date}` : ''}
             </p>
-            <p className="mt-2 text-sm leading-6 text-slate-600">{source.snippet}</p>
+            <p className="mt-2 text-sm leading-6 text-slate-600">
+              {source.snippet || 'No source snippet was provided.'}
+            </p>
           </div>
         </div>
       </article>

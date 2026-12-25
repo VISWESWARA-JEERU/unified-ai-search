@@ -9,9 +9,14 @@ export default function Dashboard() {
   const recent = conversations.slice(0, 5)
   const internalCount = conversations.filter((item) => item.agents?.includes('internal')).length
   const externalCount = conversations.filter((item) => item.agents?.includes('external')).length
-  const completedCount = conversations.filter((item) =>
-    item.messages?.some((message) => message.role === 'assistant' && message.status === 'complete'),
-  ).length
+  const completedCount = conversations.reduce(
+    (count, item) =>
+      count +
+      (item.messages || []).filter(
+        (message) => message.role === 'assistant' && message.status === 'complete',
+      ).length,
+    0,
+  )
 
   return (
     <div className="h-full overflow-y-auto">
@@ -37,12 +42,12 @@ export default function Dashboard() {
           <article className="rounded-[14px] border border-slate-200 bg-white px-4 py-4">
             <p className="text-sm text-slate-500">Total searches</p>
             <p className="mt-2 text-3xl font-semibold tracking-tight text-slate-900">{conversations.length}</p>
-            <p className="mt-1 text-xs text-slate-400">Current workspace conversations</p>
+            <p className="mt-1 text-xs text-slate-400">Conversations with search history</p>
           </article>
           <article className="rounded-[14px] border border-slate-200 bg-white px-4 py-4">
             <p className="text-sm text-slate-500">Completed searches</p>
             <p className="mt-2 text-3xl font-semibold tracking-tight text-slate-900">{completedCount}</p>
-            <p className="mt-1 text-xs text-slate-400">Conversations with a completed response</p>
+            <p className="mt-1 text-xs text-slate-400">Completed assistant responses</p>
           </article>
           <article className="rounded-[14px] border border-slate-200 bg-white px-4 py-4">
             <p className="text-sm text-slate-500">Connected integrations</p>

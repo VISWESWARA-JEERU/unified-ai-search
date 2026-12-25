@@ -1,5 +1,6 @@
 import { buildDemoResponse } from '../data/mockData'
-import { apiRequest, isDemoMode } from './apiClient'
+import { isDemoMode } from './apiClient'
+import { submitSearch } from './searchService'
 
 const DEMO_DELAY_MS = 1600
 
@@ -31,10 +32,8 @@ export function createSearchRequest(query, agents, sources, conversationId = nul
  */
 export async function runSearch(request) {
   if (!isDemoMode()) {
-    const response = await apiRequest('/search', {
-      method: 'POST',
-      body: JSON.stringify(request),
-    })
+    const response = await submitSearch(request)
+    if (!response) return { request, result: null }
     return { request, result: response.result || response }
   }
 
