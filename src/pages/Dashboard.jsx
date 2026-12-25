@@ -4,8 +4,15 @@ import { historyGroup } from '../utils/format'
 import { isIntegrationAvailable } from '../utils/integrationStatus'
 
 function conversationAgentLabel(conversation) {
-  const agents = Array.isArray(conversation?.agents) ? conversation.agents : []
-  if (agents.includes('internal') && agents.includes('external')) {
+  const agents = Array.isArray(conversation?.historicalAgents)
+    ? conversation.historicalAgents
+    : Array.isArray(conversation?.agents)
+      ? conversation.agents
+      : []
+  if (
+    conversation?.legacy
+    || (agents.includes('internal') && agents.includes('external'))
+  ) {
     return 'Legacy: Internal + External'
   }
   if (agents.includes('internal')) return 'Internal Agent'

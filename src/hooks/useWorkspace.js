@@ -162,9 +162,13 @@ export function useWorkspace() {
       const agentId = current.agents[0]
       const available = new Set(
         integrations
-          .map((item) =>
-            item.id === id ? { ...item, connected } : item,
-          )
+          .map((item) => item.id === id
+            ? {
+                ...item,
+                connected,
+                status: connected ? 'demo_connected' : 'disconnected',
+              }
+            : item)
           .filter((item) => item.group === agentId)
           .filter((item) => isIntegrationAvailable(item))
           .map((item) => item.id),
