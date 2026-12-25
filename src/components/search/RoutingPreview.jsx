@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Sparkles } from 'lucide-react'
-import AgentCard from './AgentCard'
+import { Check, Sparkles } from 'lucide-react'
 import SourceSelector from './SourceSelector'
 import { AGENTS, sourcesForAgent } from '../../data/mockData'
 import { cn } from '../../utils/cn'
@@ -10,7 +9,6 @@ export default function RoutingPreview({
   routing,
   detected,
   integrations,
-  onToggleAgent,
   onToggleSource,
   onConfirm,
   onReset,
@@ -21,6 +19,8 @@ export default function RoutingPreview({
   const [pulse, setPulse] = useState(false)
   const edited =
     !sameSet(routing.agents, detected.agents) || !sameSet(routing.sources, detected.sources)
+  const selectedAgentId = routing.agents[0]
+  const selectedAgent = AGENTS.find((agent) => agent.id === selectedAgentId)
   const groups = routing.agents.map((agentId) => ({
     id: agentId,
     label: agentId === 'internal' ? 'INTERNAL SOURCES' : 'EXTERNAL SOURCES',
@@ -50,21 +50,21 @@ export default function RoutingPreview({
         </div>
         <span className="inline-flex items-center gap-1.5 rounded-full bg-blue-50 px-2.5 py-1 text-xs font-medium text-blue-700">
           <Sparkles className="h-3.5 w-3.5" />
-          {edited ? 'Edited' : 'Auto detected'}
+          {edited ? 'Manually edited' : 'Manually selected'}
         </span>
       </div>
 
-      <div className="mt-4 grid gap-3 md:grid-cols-2">
-        {AGENTS.map((agent) => (
-          <AgentCard
-            key={agent.id}
-            agent={agent}
-            sources={sourcesForAgent(agent.id, integrations)}
-            selected={routing.agents.includes(agent.id)}
-            onToggle={() => onToggleAgent(agent.id)}
-          />
-        ))}
-      </div>
+      {selectedAgent && (
+        <div className="mt-4 flex items-start gap-3 rounded-[14px] border border-[#2563EB] bg-[#EFF6FF] p-4">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[12px] bg-white text-[#2563EB]">
+            <Check className="h-5 w-5" />
+          </span>
+          <div>
+            <p className="text-sm font-semibold text-slate-900">{selectedAgent.name}</p>
+            <p className="mt-1 text-sm leading-5 text-slate-500">{selectedAgent.description}</p>
+          </div>
+        </div>
+      )}
 
       <div ref={sourcesRef} className={cn('mt-5 rounded-[14px]', pulse && 'ring-2 ring-blue-200')}>
         {groups.length > 0 ? (

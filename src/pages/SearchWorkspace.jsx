@@ -19,7 +19,6 @@ export default function SearchWorkspace() {
     error,
     submitQuery,
     editQuestion,
-    toggleAgent,
     toggleSource,
     resetRouting,
     confirmSearch,
@@ -54,7 +53,6 @@ export default function SearchWorkspace() {
             detected={detected}
             integrations={integrations}
             error={error}
-            onToggleAgent={toggleAgent}
             onToggleSource={toggleSource}
             onConfirm={confirmSearch}
             onReset={resetRouting}
@@ -69,6 +67,13 @@ export default function SearchWorkspace() {
           onChange={setDraft}
           onSubmit={submitFollowUp}
           disabled={phase === 'searching'}
+          agentLabel={
+            selectedAgent === 'internal'
+              ? 'Internal Agent'
+              : selectedAgent === 'external'
+                ? 'External Agent'
+                : 'Selected agent'
+          }
         />
       )}
     </div>

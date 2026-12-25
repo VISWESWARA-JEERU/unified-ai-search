@@ -1,7 +1,7 @@
 import SourceGlyph from '../SourceGlyph'
 import { cn } from '../../utils/cn'
 
-export default function IntegrationCard({ integration, onConnect, onManage }) {
+export default function IntegrationCard({ integration, onManage }) {
   const { connected } = integration
 
   return (
@@ -40,10 +40,10 @@ export default function IntegrationCard({ integration, onConnect, onManage }) {
         ) : (
           <button
             type="button"
-            onClick={onConnect}
-            className="rounded-[10px] bg-[#2563EB] px-3 py-1.5 text-sm font-medium text-white hover:bg-blue-700"
+            onClick={onManage}
+            className="rounded-[10px] border border-slate-200 px-3 py-1.5 text-sm font-medium text-slate-600 hover:bg-slate-50"
           >
-            Connect
+            View setup
           </button>
         )}
       </div>

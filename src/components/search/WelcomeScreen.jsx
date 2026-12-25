@@ -20,7 +20,7 @@ export default function WelcomeScreen({
 }) {
   const visiblePrompts = selectedAgent
     ? prompts.filter((prompt) => prompt.agent === selectedAgent)
-    : prompts
+    : []
   const placeholder =
     selectedAgent === 'internal'
       ? 'Ask about company data, clients, emails, documents...'

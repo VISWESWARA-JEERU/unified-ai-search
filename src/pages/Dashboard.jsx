@@ -1,14 +1,17 @@
 import { ArrowRight } from 'lucide-react'
 import { Link, useOutletContext } from 'react-router-dom'
-import { ACTIVITY } from '../data/mockData'
 import { historyGroup } from '../utils/format'
 
 export default function Dashboard() {
-  const { searchCount, integrations, conversations, startNewSearch, openConversation } =
+  const { integrations, conversations, startNewSearch, openConversation } =
     useOutletContext()
   const connected = integrations.filter((item) => item.connected).length
-  const maxActivity = Math.max(...ACTIVITY.map((item) => item.count))
   const recent = conversations.slice(0, 5)
+  const internalCount = conversations.filter((item) => item.agents?.includes('internal')).length
+  const externalCount = conversations.filter((item) => item.agents?.includes('external')).length
+  const completedCount = conversations.filter((item) =>
+    item.messages?.some((message) => message.role === 'assistant' && message.status === 'complete'),
+  ).length
 
   return (
     <div className="h-full overflow-y-auto">
@@ -30,11 +33,16 @@ export default function Dashboard() {
           </button>
         </div>
 
-        <div className="mt-6 grid gap-3 sm:grid-cols-2">
+        <div className="mt-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
           <article className="rounded-[14px] border border-slate-200 bg-white px-4 py-4">
             <p className="text-sm text-slate-500">Total searches</p>
-            <p className="mt-2 text-3xl font-semibold tracking-tight text-slate-900">{searchCount}</p>
-            <p className="mt-1 text-xs text-slate-400">Includes earlier workspace activity</p>
+            <p className="mt-2 text-3xl font-semibold tracking-tight text-slate-900">{conversations.length}</p>
+            <p className="mt-1 text-xs text-slate-400">Current workspace conversations</p>
+          </article>
+          <article className="rounded-[14px] border border-slate-200 bg-white px-4 py-4">
+            <p className="text-sm text-slate-500">Completed searches</p>
+            <p className="mt-2 text-3xl font-semibold tracking-tight text-slate-900">{completedCount}</p>
+            <p className="mt-1 text-xs text-slate-400">Conversations with a completed response</p>
           </article>
           <article className="rounded-[14px] border border-slate-200 bg-white px-4 py-4">
             <p className="text-sm text-slate-500">Connected integrations</p>
@@ -57,7 +65,12 @@ export default function Dashboard() {
                   onClick={() => openConversation(item.id)}
                   className="flex w-full items-center justify-between gap-3 py-3 text-left"
                 >
-                  <span className="truncate text-sm text-slate-800">{item.title}</span>
+                  <span className="min-w-0">
+                    <span className="block truncate text-sm text-slate-800">{item.title}</span>
+                    <span className="mt-1 block text-xs text-slate-400">
+                      {item.agents?.includes('internal') ? 'Internal Agent' : 'External Agent'} · Completed
+                    </span>
+                  </span>
                   <span className="shrink-0 text-xs text-slate-400">{historyGroup(item.updatedAt)}</span>
                 </button>
               ))}
@@ -68,19 +81,24 @@ export default function Dashboard() {
           </section>
 
           <section className="rounded-[14px] border border-slate-200 bg-white p-4 lg:col-span-2">
-            <h3 className="text-sm font-semibold text-slate-900">Search activity</h3>
-            <p className="mt-1 text-xs text-slate-400">Demo-only sample counts</p>
-            <div className="mt-4 space-y-3">
-              {ACTIVITY.map((item) => (
-                <div key={item.label} className="flex items-center gap-3">
-                  <span className="w-8 text-xs text-slate-500">{item.label}</span>
-                  <div className="h-1.5 flex-1 rounded-full bg-slate-100">
+            <h3 className="text-sm font-semibold text-slate-900">Agent usage</h3>
+            <p className="mt-1 text-xs text-slate-400">Derived from workspace conversations</p>
+            <div className="mt-4 space-y-4">
+              {[
+                { label: 'Internal Agent', count: internalCount, color: 'bg-[#2563EB]' },
+                { label: 'External Agent', count: externalCount, color: 'bg-slate-700' },
+              ].map((item) => (
+                <div key={item.label}>
+                  <div className="mb-1.5 flex items-center justify-between text-sm">
+                    <span className="text-slate-600">{item.label}</span>
+                    <span className="font-medium text-slate-900 tabular-nums">{item.count}</span>
+                  </div>
+                  <div className="h-2 overflow-hidden rounded-full bg-slate-100">
                     <div
-                      className="h-1.5 rounded-full bg-[#2563EB]"
-                      style={{ width: `${(item.count / maxActivity) * 100}%` }}
+                      className={`h-full rounded-full ${item.color}`}
+                      style={{ width: `${conversations.length ? (item.count / conversations.length) * 100 : 0}%` }}
                     />
                   </div>
-                  <span className="w-4 text-right text-xs text-slate-600 tabular-nums">{item.count}</span>
                 </div>
               ))}
             </div>

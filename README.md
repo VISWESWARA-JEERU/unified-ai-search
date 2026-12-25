@@ -1,16 +1,21 @@
-# React + Vite
+# Unified AI Search
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+A React and Vite frontend for agent-based enterprise and public information search.
 
-Currently, two official plugins are available:
+## Development
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+```bash
+npm install
+npm run dev
+```
 
-## React Compiler
+## API configuration
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+The frontend uses demonstration responses by default. Configure a backend without exposing secrets:
 
-## Expanding the Oxlint configuration
+```dotenv
+VITE_API_MODE=production
+VITE_API_BASE_URL=http://localhost:8000/api
+```
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and Oxlint's TypeScript related rules in your project.
+Production mode submits search requests to `POST /search`. It does not fall back to fabricated responses when the backend is unavailable.

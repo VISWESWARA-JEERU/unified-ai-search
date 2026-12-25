@@ -181,7 +181,12 @@ export function useWorkspace() {
     setError('')
 
     try {
-      const request = createSearchRequest(query, agents, sources)
+      const request = createSearchRequest(
+        query,
+        agents,
+        sources,
+        conversationIdRef.current,
+      )
       const { result } = await runSearch(request)
       if (token !== requestToken.current) return
 

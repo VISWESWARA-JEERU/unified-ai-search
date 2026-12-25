@@ -141,14 +141,6 @@ export const INTEGRATIONS = [
   },
 ]
 
-export const ACTIVITY = [
-  { label: 'Mon', count: 4 },
-  { label: 'Tue', count: 6 },
-  { label: 'Wed', count: 5 },
-  { label: 'Thu', count: 7 },
-  { label: 'Fri', count: 3 },
-]
-
 const SOURCE_TITLES = {
   gmail: 'Sample thread — client follow-up',
   outlook: 'Sample thread — shared mailbox',

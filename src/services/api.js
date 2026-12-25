@@ -1,4 +1,5 @@
 import { buildDemoResponse } from '../data/mockData'
+import { apiRequest, isDemoMode } from './apiClient'
 
 const DEMO_DELAY_MS = 1600
 
@@ -12,11 +13,15 @@ const DEMO_DELAY_MS = 1600
  *   sources: string[]
  * }
  */
-export function createSearchRequest(query, agents, sources) {
+export function createSearchRequest(query, agents, sources, conversationId = null) {
+  const agent = Array.isArray(agents) ? agents[0] : agents
+  const agentIds = Array.isArray(agents) ? [...agents] : [agents]
   return {
     query,
-    agents: [...agents],
+    agent,
+    agents: agentIds,
     sources: [...sources],
+    conversation_id: conversationId,
   }
 }
 
@@ -25,6 +30,14 @@ export function createSearchRequest(query, agents, sources) {
  * Resolves with demonstration content. No model provider is selected here.
  */
 export async function runSearch(request) {
+  if (!isDemoMode()) {
+    const response = await apiRequest('/search', {
+      method: 'POST',
+      body: JSON.stringify(request),
+    })
+    return { request, result: response.result || response }
+  }
+
   await new Promise((resolve) => {
     setTimeout(resolve, DEMO_DELAY_MS)
   })

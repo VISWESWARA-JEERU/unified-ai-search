@@ -128,17 +128,6 @@ export default function Sidebar({
           </div>
         </div>
 
-        <div className={cn('border-t border-slate-200 p-3', collapsed && 'lg:px-2')}>
-          <div className={cn('flex items-center gap-2.5 rounded-[12px] px-1.5 py-1.5', collapsed && 'lg:justify-center lg:px-0')}>
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-slate-900 text-xs font-semibold text-white">
-              WM
-            </div>
-            <div className={cn('min-w-0', collapsed && 'lg:hidden')}>
-              <p className="truncate text-sm font-medium text-slate-900">Workspace member</p>
-              <p className="truncate text-xs text-slate-500">Enterprise demo</p>
-            </div>
-          </div>
-        </div>
       </aside>
     </>
   )

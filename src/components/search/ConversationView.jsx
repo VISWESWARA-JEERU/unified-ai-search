@@ -61,7 +61,6 @@ export default function ConversationView({
   detected,
   integrations,
   error,
-  onToggleAgent,
   onToggleSource,
   onConfirm,
   onReset,
@@ -120,7 +119,6 @@ export default function ConversationView({
               routing={routing}
               detected={detected}
               integrations={integrations}
-              onToggleAgent={onToggleAgent}
               onToggleSource={onToggleSource}
               onConfirm={onConfirm}
               onReset={onReset}

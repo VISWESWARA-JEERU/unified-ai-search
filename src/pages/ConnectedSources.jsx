@@ -91,7 +91,6 @@ export default function ConnectedSources() {
                   <IntegrationCard
                     key={integration.id}
                     integration={integration}
-                    onConnect={() => setIntegrationConnected(integration.id, true)}
                     onManage={() => setManagedId(integration.id)}
                   />
                 ))}
@@ -115,7 +114,7 @@ export default function ConnectedSources() {
             </div>
             <div className="flex justify-between gap-4">
               <dt className="text-slate-500">Sync</dt>
-              <dd className="text-slate-800">Not synced in this demo</dd>
+              <dd className="text-slate-800">No backend sync in demo</dd>
             </div>
           </dl>
           <div className="mt-5 flex justify-end gap-2">
